@@ -1692,7 +1692,7 @@ public class LivePlayActivity extends BaseActivity {
                 return false;
             }
         }
-        return url.contains("/PLTV/");
+        return url.contains("/PLTV/") || url.contains("live.php");
     }
 
     private String buildCatchupUrl(String url, Epginfo epg) {
@@ -1700,6 +1700,12 @@ public class LivePlayActivity extends BaseActivity {
         JsonObject catchupObj = currentCatchup();
         if (hasCatchupSource(catchupObj)) {
             return formatCatchupUrl(url, catchupObj, epg);
+        }
+        if (url.contains("live.php")) {
+            // live.php 风格接口（如 aptv 源）：使用 begintime/endtime 参数
+            String source = "?begintime=" + formatCatchupTime(epg.startdateTime, "yyyyMMddHHmmss")
+                    + "&endtime=" + formatCatchupTime(epg.enddateTime, "yyyyMMddHHmmss");
+            return appendCatchupUrl(url, "", source);
         }
         if (!url.contains("/PLTV/")) return "";
         String source = "?playseek=" + formatCatchupTime(epg.startdateTime, "yyyyMMddHHmmss")
