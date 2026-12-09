@@ -596,6 +596,10 @@ public class LivePlayActivity extends BaseActivity {
         addEpgQueryName(queryNames, normalizeEpgChannelName(getFirstPartBeforeSpace(channelName)));
         addEpgQueryName(queryNames, getFirstPartBeforeSpace(channelName));
         addEpgQueryName(queryNames, channelName);
+        // 部分 EPG 接口（如 epg.cdn.loc.cc）大小写敏感且部分频道为小写存储，追加小写变体
+        for (String name : new ArrayList<>(queryNames)) {
+            addEpgQueryName(queryNames, name.toLowerCase(Locale.ROOT));
+        }
         if (queryNames.isEmpty()) {
             queryNames.add("");
         }
@@ -1702,9 +1706,9 @@ public class LivePlayActivity extends BaseActivity {
             return formatCatchupUrl(url, catchupObj, epg);
         }
         if (url.contains("live.php")) {
-            // live.php 风格接口（如 aptv 源）：使用 begintime/endtime 参数
-            String source = "?begintime=" + formatCatchupTime(epg.startdateTime, "yyyyMMddHHmmss")
-                    + "&endtime=" + formatCatchupTime(epg.enddateTime, "yyyyMMddHHmmss");
+            // live.php 风格接口（如 aptv 源）：源声明的 catchup 为 playseek 参数
+            String source = "?playseek=" + formatCatchupTime(epg.startdateTime, "yyyyMMddHHmmss")
+                    + "-" + formatCatchupTime(epg.enddateTime, "yyyyMMddHHmmss");
             return appendCatchupUrl(url, "", source);
         }
         if (!url.contains("/PLTV/")) return "";
