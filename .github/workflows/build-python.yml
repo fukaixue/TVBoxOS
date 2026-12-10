@@ -58,11 +58,7 @@ jobs:
           sed -i '$a\RELEASE_STORE_PASSWORD=TVBoxOSC'       ./gradle.properties
           sed -i '$a\RELEASE_KEY_PASSWORD=TVBoxOSC'         ./gradle.properties
           # 注入 signingConfig：同时兼容新旧 AGP 属性名，确保 v1+v2 双签名（Android 6 需要 v1）
-          signingConfigs='ICAgIHNpZ25pbmdDb25maWdzIHsKICAgICAgICBpZiAocHJvamVjdC5oYXNQcm9wZXJ0eSgiUkVMRUFTRV9TVE9SRV9GSUxFIikpIHsKICAgICAgICAgICAgbXlDb25maWcgewogICAgICAgICAgICAgICAgc3RvcmVGaWxlIGZpbGUoUkVMRUFTRV9TVE9SRV9GSUxFKQogICAgICAgICAgICAgICAgc3RvcmVQYXNzd29yZCBSRUxFQVNFX1NUT1JFX1BBU1NXT1JECiAgICAgICAgICAgICAgICBrZXlBbGlhcyBSRUxFQVNFX0tFWV9BTElBUwogICAgICAgICAgICAgICAga2V5UGFzc3dvcmQgUkVMRUFTRV9LRVlfUEFTU1dPUkQKICAgICAgICAgICAgICAgIHYxU2lnbmluZ0VuYWJsZWQgdHJ1ZQogICAgICAgICAgICAgICAgdjJTaWduaW5nRW5hYmxlZCB0cnVlCiAgICAgICAgICAgICAgICBlbmFibGVWMVNpZ25pbmcgdHJ1ZQogICAgICAgICAgICAgICAgZW5hYmxlVjJTaWduaW5nIHRydWUKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0K'
-          signingConfig='ICAgICAgICAgICAgaWYgKHByb2plY3QuaGFzUHJvcGVydHkoIlJFTEVBU0VfU1RPUkVfRklMRSIpKSB7XAogICAgICAgICAgICAgICAgc2lnbmluZ0NvbmZpZyBzaWduaW5nQ29uZmlncy5teUNvbmZpZ1wKICAgICAgICAgICAgfVwK'
-          signingConfigs="$(echo "$signingConfigs" |base64 -d )"
-          signingConfig="$(echo "$signingConfig" |base64 -d )"
-          sed -i -e "/defaultConfig {/i\\$signingConfigs " -e "/debug {/a\\$signingConfig " -e "/release {/a\\$signingConfig " app/build.gradle
+          python3 "$GITHUB_WORKSPACE/.github/workflows/sign_apk.py" .
 
       - name: Build Python Universal APK
         working-directory: TVBoxOSC
