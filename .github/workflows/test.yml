@@ -24,6 +24,7 @@ jobs:
           - userName: q215613905
             repoName: TVBoxOS
             branchName: main
+            java_ver: '17'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -103,7 +104,7 @@ jobs:
         working-directory: TVBoxOSC
         run: |
           chmod +x gradlew
-          ./gradlew assemblerelease --build-cache --parallel --daemon --warning-mode all
+          ./gradlew assemblePython64Release --build-cache --parallel --daemon --warning-mode all
       - name: Prepare App
         if: ${{ env.commit }}
         working-directory: TVBoxOSC
