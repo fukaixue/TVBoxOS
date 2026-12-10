@@ -24,7 +24,6 @@ jobs:
           - userName: q215613905
             repoName: TVBoxOS
             branchName: main
-            java_ver: '17'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -91,6 +90,7 @@ jobs:
           sed -i '$a\RELEASE_STORE_PASSWORD=TVBoxOSC'       ./gradle.properties
           sed -i '$a\RELEASE_KEY_PASSWORD=TVBoxOSC'         ./gradle.properties
           sed -i 's/^#\(org.gradle.jvmargs=.*\)/\1/'        ./gradle.properties
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
       - uses: actions/setup-java@v4
         if: ${{ matrix.java_ver }}
         with:
