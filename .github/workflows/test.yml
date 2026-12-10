@@ -16,7 +16,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -70,6 +70,10 @@ jobs:
           else
             sed -i "/jitpack.io/a\        maven { url 'https://o0halflife0o.github.io/crosswalk/releases/crosswalk/android/maven2' }" build.gradle
           fi
+      - name: Setup Python 3.8 for Chaquopy
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
       - name: Lingxi Patch
         if: ${{ env.commit }}
         working-directory: TVBoxOSC
