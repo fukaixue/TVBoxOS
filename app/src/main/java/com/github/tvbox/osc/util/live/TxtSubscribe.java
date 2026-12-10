@@ -124,11 +124,18 @@ public class TxtSubscribe {
             JsonObject currentGroup = null;
             JsonObject pendingChannel = null;
             JsonObject pendingMeta = new JsonObject();
+            // 修复：jun 版解析器只把 #EXTM3U 头部的 catchup 声明合并给第一个频道，
+            // 导致其余频道无法回看。现将头部 catchup 声明保存并传播到所有频道。
+            JsonObject globalCatchup = new JsonObject();
             while ((line = reader.readLine()) != null) {
                 line = line.trim();
                 if (line.isEmpty()) continue;
                 if (line.startsWith("#EXTM3U")) {
                     mergeMeta(pendingMeta, buildMeta(line));
+                    JsonObject headerMeta = buildMeta(line);
+                    for (String k : new String[]{"catchup", "catchup-source", "catchup-replace"}) {
+                        if (headerMeta.has(k)) globalCatchup.add(k, headerMeta.get(k));
+                    }
                     continue;
                 }
                 if (isSetting(line)) {
@@ -141,7 +148,8 @@ public class TxtSubscribe {
                     currentGroup = findOrCreateGroup(result, groupName);
                     pendingChannel = new JsonObject();
                     pendingChannel.addProperty("name", get(line, NAME_PATTERN));
-                    mergeMeta(pendingChannel, buildMeta(line));
+                    mergeMeta(pendingChannel, globalCatchup);   // 全局 catchup 兑底
+                    mergeMeta(pendingChannel, buildMeta(line)); // 频道自身属性优先
                     mergeMeta(pendingChannel, pendingMeta);
                     pendingMeta = new JsonObject();
                     continue;
