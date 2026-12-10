@@ -1,4 +1,4 @@
-name: Test
+name: Build Python64 APK
 
 on:
   schedule:
