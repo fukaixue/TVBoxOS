@@ -2228,9 +2228,9 @@ public class LivePlayActivity extends BaseActivity {
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(new Date());
         @SuppressLint("SimpleDateFormat") SimpleDateFormat datePresentFormat = new SimpleDateFormat("MM-dd");
-        // 从前两天开始，共 7 天：前2天 + 今天 + 后4天
-        calendar.add(Calendar.DAY_OF_MONTH, -2);
-        int todayIndex = 2;
+        // 前5天 + 今天 + 后1天，共 7 天（多数免费 EPG 源只提供今天±1的数据）
+        calendar.add(Calendar.DAY_OF_MONTH, -5);
+        int todayIndex = 5;
         for (int i = 0; i < 7; i++) {
             Date dateIns = calendar.getTime();
             LiveEpgDate epgDate = new LiveEpgDate();
