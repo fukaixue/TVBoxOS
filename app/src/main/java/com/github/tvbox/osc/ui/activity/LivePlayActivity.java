@@ -156,11 +156,32 @@ public class LivePlayActivity extends BaseActivity {
     private static final String DEFAULT_EPG_ADDRESS = "http://epg.51zmt.top:8000/api/diyp/?ch={name}&date={date}";
     private static final Pattern CATCHUP_TOKEN_PATTERN = Pattern.compile("(\\$?\\{[^}]*\\})");
     private static final Pattern CATCHUP_TAG_PATTERN = Pattern.compile("\\{([^}]*)\\}");
+    private static final long EPG_DATE_DEBOUNCE = 300L;
+
+    private Date getSelectedEpgDate() {
+        if (liveEpgDateAdapter != null && liveEpgDateAdapter.getSelectedIndex() >= 0
+                && liveEpgDateAdapter.getSelectedIndex() < liveEpgDateAdapter.getData().size()) {
+            return liveEpgDateAdapter.getData().get(liveEpgDateAdapter.getSelectedIndex()).getDateParamVal();
+        }
+        return new Date();
+    }
+
+    private final Runnable mEpgDateSelectRun = new Runnable() {
+        @Override
+        public void run() {
+            if (channel_Name != null && liveEpgDateAdapter != null && liveEpgDateAdapter.getFocusedIndex() >= 0) {
+                liveEpgDateAdapter.setSelectedIndex(liveEpgDateAdapter.getFocusedIndex());
+                currentLiveLookBackIndex = -1;
+                getEpg(getSelectedEpgDate());
+            }
+        }
+    };
+
     private final Runnable mLoadEpgRun = new Runnable() {
         @Override
         public void run() {
             if (channel_Name != null && liveEpgDateAdapter != null && liveEpgDateAdapter.getSelectedIndex() >= 0) {
-                getEpg(new Date());
+                getEpg(getSelectedEpgDate());
             }
         }
     };
@@ -477,6 +498,9 @@ public class LivePlayActivity extends BaseActivity {
         int epgIndex = findCurrentEpgIndex(epgListAdapter.getData());
         if (epgIndex >= 0) {
             epgListAdapter.setSelectedEpgIndex(epgIndex);
+        } else {
+            // 非今天（无正在播出的节目）时清除旧高亮，避免错位
+            epgListAdapter.setSelectedEpgIndex(-1);
         }
     }
 
@@ -1243,6 +1267,15 @@ public class LivePlayActivity extends BaseActivity {
                     return true;
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && isFocusInView(mRightEpgList)) {
+                    focusEpgDateInMenu();
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && isFocusInView(mEpgDateGridView)) {
+                    divLoadEpgRight(null);
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && isFocusInView(mEpgDateGridView)) {
+                    mHandler.removeCallbacks(mEpgDateSelectRun);
                     divLoadEpgLeft(null);
                     return true;
                 }
@@ -1883,7 +1916,7 @@ public class LivePlayActivity extends BaseActivity {
             firstLiveEpgLoad = false;
             mHandler.postDelayed(mLoadEpgRun, EPG_LOAD_DELAY);
         } else {
-            getEpg(new Date());
+            getEpg(getSelectedEpgDate());
         }
     }
 
@@ -2195,15 +2228,17 @@ public class LivePlayActivity extends BaseActivity {
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(new Date());
         @SuppressLint("SimpleDateFormat") SimpleDateFormat datePresentFormat = new SimpleDateFormat("MM-dd");
-        calendar.add(Calendar.DAY_OF_MONTH, 0);
-        for (int i = 0; i < 1; i++) {
+        // 从前两天开始，共 7 天：前2天 + 今天 + 后4天
+        calendar.add(Calendar.DAY_OF_MONTH, -2);
+        int todayIndex = 2;
+        for (int i = 0; i < 7; i++) {
             Date dateIns = calendar.getTime();
             LiveEpgDate epgDate = new LiveEpgDate();
             epgDate.setIndex(i);
             epgDate.setDatePresented(datePresentFormat.format(dateIns));
             epgDate.setDateParamVal(dateIns);
             liveEpgDateAdapter.addData(epgDate);
-//            calendar.add(Calendar.DAY_OF_MONTH, -1);
+            calendar.add(Calendar.DAY_OF_MONTH, 1);
         }
         mEpgDateGridView.setAdapter(liveEpgDateAdapter);
         mEpgDateGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -2215,42 +2250,64 @@ public class LivePlayActivity extends BaseActivity {
             }
         });
 
-//        //电视
-//        mEpgDateGridView.setOnItemListener(new TvRecyclerView.OnItemListener() {
-//            @Override
-//            public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
-//                liveEpgDateAdapter.setFocusedIndex(-1);
-//            }
-//
-//            @Override
-//            public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
-//                mHandler.removeCallbacks(mHideChannelListRun);
-//                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-//                liveEpgDateAdapter.setFocusedIndex(position);
-//            }
-//
-//            @Override
-//            public void onItemClick(TvRecyclerView parent, View itemView, int position) {
-//                mHandler.removeCallbacks(mHideChannelListRun);
-//                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-//                liveEpgDateAdapter.setSelectedIndex(position);
-//                getEpg(liveEpgDateAdapter.getData().get(position).getDateParamVal());
-//            }
-//        });
-//
-//        //手机/模拟器
-//        liveEpgDateAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
-//            @Override
-//            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
-//                FastClickCheckUtil.check(view);
-//                mHandler.removeCallbacks(mHideChannelListRun);
-//                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-//                liveEpgDateAdapter.setSelectedIndex(position);
-//                getEpg(liveEpgDateAdapter.getData().get(position).getDateParamVal());
-//            }
-//        });
-        liveEpgDateAdapter.setSelectedIndex(0);
-        mEpgDateGridView.setVisibility(View.GONE);
+        //电视：焦点上下翻动即联动刷新节目单（防抖），确认键立即选中
+        mEpgDateGridView.setOnItemListener(new TvRecyclerView.OnItemListener() {
+            @Override
+            public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
+                liveEpgDateAdapter.setFocusedIndex(-1);
+            }
+
+            @Override
+            public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
+                mHandler.removeCallbacks(mHideChannelListRun);
+                mHandler.postDelayed(mHideChannelListRun, postTimeout);
+                liveEpgDateAdapter.setFocusedIndex(position);
+                mHandler.removeCallbacks(mEpgDateSelectRun);
+                mHandler.postDelayed(mEpgDateSelectRun, EPG_DATE_DEBOUNCE);
+            }
+
+            @Override
+            public void onItemClick(TvRecyclerView parent, View itemView, int position) {
+                mHandler.removeCallbacks(mHideChannelListRun);
+                mHandler.postDelayed(mHideChannelListRun, postTimeout);
+                mHandler.removeCallbacks(mEpgDateSelectRun);
+                liveEpgDateAdapter.setSelectedIndex(position);
+                currentLiveLookBackIndex = -1;
+                getEpg(getSelectedEpgDate());
+            }
+        });
+
+        //手机/模拟器
+        liveEpgDateAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+            @Override
+            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
+                FastClickCheckUtil.check(view);
+                mHandler.removeCallbacks(mHideChannelListRun);
+                mHandler.postDelayed(mHideChannelListRun, postTimeout);
+                mHandler.removeCallbacks(mEpgDateSelectRun);
+                liveEpgDateAdapter.setSelectedIndex(position);
+                currentLiveLookBackIndex = -1;
+                getEpg(getSelectedEpgDate());
+            }
+        });
+        liveEpgDateAdapter.setSelectedIndex(todayIndex);
+    }
+
+    private void focusEpgDateInMenu() {
+        mHandler.removeCallbacks(mHideChannelListRun);
+        mHandler.postDelayed(mHideChannelListRun, postTimeout);
+        epgListAdapter.setFocusedEpgIndex(-1);
+        if (liveEpgDateAdapter == null || liveEpgDateAdapter.getData().isEmpty()) return;
+        int sel = liveEpgDateAdapter.getSelectedIndex() >= 0 ? liveEpgDateAdapter.getSelectedIndex() : 0;
+        final int focusIndex = sel;
+        mEpgDateGridView.post(new Runnable() {
+            @Override
+            public void run() {
+                mEpgDateGridView.requestFocus();
+                mEpgDateGridView.setSelectedPosition(focusIndex);
+                liveEpgDateAdapter.setFocusedIndex(focusIndex);
+            }
+        });
     }
 
 
