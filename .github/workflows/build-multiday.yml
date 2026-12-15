@@ -1,0 +1,63 @@
+name: Build TVBOX-Q-multiday APK
+
+on:
+  push:
+    branches: [TVBOX-Q-multiday]
+  workflow_dispatch:
+    inputs:
+      donotpublish:
+        description: '构建后不发布 Release（仅 Artifact）'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Python for Chaquopy
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Inject Signing Config
+        run: |
+          signingConfigs='ICAgIHNpZ25pbmdDb25maWdzIHsKICAgICAgICBpZiAocHJvamVjdC5oYXNQcm9wZXJ0eSgiUkVMRUFTRV9TVE9SRV9GSUxFIikpIHsKICAgICAgICAgICAgbXlDb25maWcgewogICAgICAgICAgICAgICAgc3RvcmVGaWxlIGZpbGUoUkVMRUFTRV9TVE9SRV9GSUxFKQogICAgICAgICAgICAgICAgc3RvcmVQYXNzd29yZCBSRUxFQVNFX1NUT1JFX1BBU1NXT1JECiAgICAgICAgICAgICAgICBrZXlBbGlhcyBSRUxFQVNFX0tFWV9BTElBUwogICAgICAgICAgICAgICAga2V5UGFzc3dvcmQgUkVMRUFTRV9LRVlfUEFTU1dPUkQKICAgICAgICAgICAgICAgIHYxU2lnbmluZ0VuYWJsZWQgdHJ1ZQogICAgICAgICAgICAgICAgdjJTaWduaW5nRW5hYmxlZCB0cnVlCiAgICAgICAgICAgICAgICBlbmFibGVWMVNpZ25pbmcgdHJ1ZQogICAgICAgICAgICAgICAgZW5hYmxlVjJTaWduaW5nIHRydWUKICAgICAgICAgICAgfQogICAgfQogICAgfQ=='
+          signingConfig='ICAgICAgICAgICAgaWYgKHByb2plY3QuaGFzUHJvcGVydHkoIlJFTEVBU0VfU1RPUkVfRklMRSIpKSB7XAogICAgICAgICAgICAgICAgc2lnbmluZ0NvbmZpZyBzaWduaW5nQ29uZmlncy5teUNvbmZpZ1wKICAgICAgICAgICAgfVwK'
+          signingConfigs="$(echo "$signingConfigs" | base64 -d)"
+          signingConfig="$(echo "$signingConfig" | base64 -d)"
+          sed -i -e "/defaultConfig {/i\\$signingConfigs " -e "/debug {/a\\$signingConfig " -e "/release {/a\\$signingConfig " app/build.gradle
+          cp -f .github/workflows/TVBoxOSC.jks app/TVBoxOSC.jks
+          sed -i '$a\RELEASE_STORE_FILE=./TVBoxOSC.jks' ./gradle.properties
+          sed -i '$a\RELEASE_KEY_ALIAS=TVBoxOSC'        ./gradle.properties
+          sed -i '$a\RELEASE_STORE_PASSWORD=TVBoxOSC'   ./gradle.properties
+          sed -i '$a\RELEASE_KEY_PASSWORD=TVBoxOSC'     ./gradle.properties
+          sed -i 's/^#\(org.gradle.jvmargs=.*\)/\1/'    ./gradle.properties
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+
+      - name: Build With Gradle
+        run: |
+          chmod +x gradlew
+          ./gradlew assemblePython64Release --build-cache --parallel --warning-mode all
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tvbox-q-multiday
+          path: app/build/outputs/apk/release/*.apk
