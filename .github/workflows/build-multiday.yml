@@ -1,4 +1,4 @@
-name: Build TVBOX-Q-multiday APK
+name: Build TVBOX-Q-multiday Python Universal APK
 
 on:
   push:
@@ -46,13 +46,13 @@ jobs:
           sed -i 's/^#\(org.gradle.jvmargs=.*\)/\1/'    ./gradle.properties
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
-      - name: Build With Gradle
+      - name: Build Python Universal APK
         run: |
           chmod +x gradlew
-          ./gradlew assemblePython64Release --build-cache --parallel --warning-mode all
+          ./gradlew assemblePythonRelease --build-cache --parallel --warning-mode all
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tvbox-q-multiday
+          name: tvbox-q-multiday-python-universal
           path: app/build/outputs/apk/**/*.apk
