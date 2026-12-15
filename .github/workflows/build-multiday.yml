@@ -36,13 +36,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Inject Signing Config
+      - name: Prepare Signing
         run: |
-          signingConfigs='ICAgIHNpZ25pbmdDb25maWdzIHsKICAgICAgICBpZiAocHJvamVjdC5oYXNQcm9wZXJ0eSgiUkVMRUFTRV9TVE9SRV9GSUxFIikpIHsKICAgICAgICAgICAgbXlDb25maWcgewogICAgICAgICAgICAgICAgc3RvcmVGaWxlIGZpbGUoUkVMRUFTRV9TVE9SRV9GSUxFKQogICAgICAgICAgICAgICAgc3RvcmVQYXNzd29yZCBSRUxFQVNFX1NUT1JFX1BBU1NXT1JECiAgICAgICAgICAgICAgICBrZXlBbGlhcyBSRUxFQVNFX0tFWV9BTElBUwogICAgICAgICAgICAgICAga2V5UGFzc3dvcmQgUkVMRUFTRV9LRVlfUEFTU1dPUkQKICAgICAgICAgICAgICAgIHYxU2lnbmluZ0VuYWJsZWQgdHJ1ZQogICAgICAgICAgICAgICAgdjJTaWduaW5nRW5hYmxlZCB0cnVlCiAgICAgICAgICAgICAgICBlbmFibGVWMVNpZ25pbmcgdHJ1ZQogICAgICAgICAgICAgICAgZW5hYmxlVjJTaWduaW5nIHRydWUKICAgICAgICAgICAgfQogICAgfQogICAgfQ=='
-          signingConfig='ICAgICAgICAgICAgaWYgKHByb2plY3QuaGFzUHJvcGVydHkoIlJFTEVBU0VfU1RPUkVfRklMRSIpKSB7XAogICAgICAgICAgICAgICAgc2lnbmluZ0NvbmZpZyBzaWduaW5nQ29uZmlncy5teUNvbmZpZ1wKICAgICAgICAgICAgfVwK'
-          signingConfigs="$(echo "$signingConfigs" | base64 -d)"
-          signingConfig="$(echo "$signingConfig" | base64 -d)"
-          sed -i -e "/defaultConfig {/i\\$signingConfigs " -e "/debug {/a\\$signingConfig " -e "/release {/a\\$signingConfig " app/build.gradle
           cp -f .github/workflows/TVBoxOSC.jks app/TVBoxOSC.jks
           sed -i '$a\RELEASE_STORE_FILE=./TVBoxOSC.jks' ./gradle.properties
           sed -i '$a\RELEASE_KEY_ALIAS=TVBoxOSC'        ./gradle.properties
@@ -60,4 +55,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tvbox-q-multiday
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/*64*release/*.apk
