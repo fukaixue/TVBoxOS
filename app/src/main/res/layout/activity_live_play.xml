@@ -157,7 +157,7 @@
 
 			<com.owen.tvrecyclerview.widget.TvRecyclerView
 				android:id="@+id/mChannelGridView"
-				android:layout_width="@dimen/vs_300"
+				android:layout_width="@dimen/vs_220"
 				android:layout_height="match_parent"
 				android:divider="@null"
 				android:fadeScrollbars="false"
@@ -226,7 +226,7 @@
 			</LinearLayout>
 			<LinearLayout
 				android:id="@+id/divEPG"
-				android:layout_width="@dimen/vs_360"
+				android:layout_width="@dimen/vs_500"
 				android:layout_height="match_parent"
 				android:layout_gravity="center_horizontal"
 				android:orientation="horizontal"
@@ -259,7 +259,7 @@
 
 				<TextView
 					android:id="@+id/txtNoEpg"
-					android:layout_width="@dimen/vs_300"
+					android:layout_width="@dimen/vs_400"
 					android:layout_height="match_parent"
 					android:layout_gravity="center"
 					android:layout_marginTop="50px"
